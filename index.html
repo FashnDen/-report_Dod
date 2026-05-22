@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Журнал оценок</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#111;
+    color:#f5f5f5;
+}
+
+/* Заголовок */
+
+h1{
+    text-align:center;
+    padding:25px;
+    margin:0;
+    font-size:36px;
+    letter-spacing:2px;
+    background:#181818;
+    border-bottom:1px solid #333;
+}
+
+/* Вкладки */
+
+.tab{
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    padding:15px;
+    background:#141414;
+    border-bottom:1px solid #2a2a2a;
+}
+
+.tab button{
+
+    background:#1f1f1f;
+    color:white;
+
+    border:1px solid #333;
+
+    padding:12px 20px;
+
+    border-radius:12px;
+
+    cursor:pointer;
+
+    transition:0.3s;
+
+    font-size:15px;
+}
+
+.tab button:hover{
+
+    background:white;
+    color:black;
+
+    transform:translateY(-2px);
+
+    box-shadow:0 5px 15px rgba(255,255,255,0.15);
+}
+
+/* Вкладки контента */
+
+.tabcontent{
+
+    display:none;
+
+    width:90%;
+
+    margin:25px auto;
+
+    padding:25px;
+
+    background:rgba(255,255,255,0.04);
+
+    border:1px solid rgba(255,255,255,0.08);
+
+    border-radius:20px;
+
+    backdrop-filter:blur(10px);
+
+    box-shadow:0 8px 30px rgba(0,0,0,0.4);
+
+    animation:fade 0.3s ease;
+}
+
+/* Анимация */
+
+@keyframes fade{
+
+    from{
+        opacity:0;
+        transform:translateY(10px);
+    }
+
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+/* Inputs */
+
+input{
+
+    background:#1a1a1a;
+
+    color:white;
+
+    border:1px solid #333;
+
+    padding:12px;
+
+    margin:8px;
+
+    border-radius:10px;
+
+    transition:0.3s;
+}
+
+input:focus{
+
+    outline:none;
+
+    border-color:white;
+
+    box-shadow:0 0 10px rgba(255,255,255,0.15);
+}
+
+/* Кнопки */
+
+button.action{
+
+    background:white;
+
+    color:black;
+
+    border:none;
+
+    padding:12px 18px;
+
+    border-radius:10px;
+
+    cursor:pointer;
+
+    font-weight:bold;
+
+    transition:0.3s;
+}
+
+button.action:hover{
+
+    background:#d9d9d9;
+
+    transform:scale(1.05);
+}
+
+/* Таблица */
+
+table{
+
+    width:100%;
+
+    border-collapse:collapse;
+
+    margin-top:20px;
+
+    overflow:hidden;
+
+    border-radius:15px;
+}
+
+th{
+
+    background:#222;
+
+    color:white;
+
+    padding:15px;
+
+    font-size:15px;
+}
+
+td{
+
+    padding:14px;
+
+    text-align:center;
+
+    border-bottom:1px solid #2f2f2f;
+}
+
+tr{
+
+    background:#181818;
+
+    transition:0.2s;
+}
+
+tr:hover{
+
+    background:#242424;
+}
+
+/* Canvas */
+
+canvas{
+
+    background:#181818;
+
+    padding:20px;
+
+    border-radius:20px;
+
+    border:1px solid #333;
+}
+
+/* Фото */
+
+img{
+
+    border-radius:20px;
+
+    margin-top:15px;
+
+    border:2px solid #333;
+
+    box-shadow:0 6px 20px rgba(0,0,0,0.5);
+}
+
+/* Текст */
+
+p, li{
+
+    color:#d0d0d0;
+
+    line-height:1.8;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Электронный журнал оценок</h1>
+
+<div class="tab">
+    <button onclick="openTab(event,'load')">Загрузка</button>
+    <button onclick="openTab(event,'edit')">Редактирование</button>
+    <button onclick="openTab(event,'stats')">Статистика</button>
+    <button onclick="openTab(event,'charts')">Графики</button>
+    <button onclick="openTab(event,'help')">Помощь</button>
+    <button onclick="openTab(event,'about')">О программе</button>
+</div>
+
+<!-- Загрузка -->
+<div id="load" class="tabcontent">
+
+    <h2>Загрузка файла</h2>
+
+    <input type="file" id="fileInput">
+
+    <table id="loadTable"></table>
+
+</div>
+
+<!-- Редактирование -->
+<div id="edit" class="tabcontent">
+
+    <h2>Редактирование журнала</h2>
+
+    <input type="text" id="class" placeholder="Класс">
+    <input type="text" id="fio" placeholder="ФИО">
+    <input type="text" id="subject" placeholder="Предмет">
+    <input type="number" id="grade" placeholder="Оценка">
+
+    <button class="action" onclick="addStudent()">Добавить</button>
+    <button class="action" onclick="deleteStudent()">Удалить</button>
+    <button class="action" onclick="saveCSV()">Сохранить CSV</button>
+
+    <table id="editTable"></table>
+
+</div>
+
+<!-- Статистика -->
+<div id="stats" class="tabcontent">
+
+    <h2>Табличная статистика</h2>
+
+    <table id="statsTable"></table>
+
+</div>
+
+<!-- Графики -->
+<div id="charts" class="tabcontent">
+
+    <h2>Графики</h2>
+
+    <canvas id="chart1"></canvas>
+
+</div>
+
+<!-- Помощь -->
+<div id="help" class="tabcontent">
+
+    <h2>Помощь</h2>
+
+    <ul>
+        <li>Загрузка — импорт CSV файла</li>
+        <li>Редактирование — добавление и удаление записей</li>
+        <li>Статистика — средние оценки</li>
+        <li>Графики — диаграммы оценок</li>
+        <li>О программе — информация о разработчике</li>
+    </ul>
+
+</div>
+
+<!-- О программе -->
+<div id="about" class="tabcontent">
+
+    <h2>О программе</h2>
+
+    <p><b>Разработчик:</b> Додолин Денис</p>
+    <p><b>Email:</b> tdrbny456@gmail.com</p>
+    <p><b>Телефон:</b> +7-900-000-00-00</p>
+
+    <img src="photo.jpg" width="250">
+
+</div>
+
+<script>
+
+let students = JSON.parse(localStorage.getItem("students")) ||[
+    {
+        class:"БС",
+        fio:"Студент 1",
+        subject:"Математический анализ",
+        grade:5
+    },
+    {
+        class:"БС",
+        fio:"Студент 2",
+        subject:"Физика",
+        grade:4
+    }
+];
+
+let selectedIndex = -1;
+
+function saveToLocalStorage(){
+
+    localStorage.setItem(
+        "students",
+        JSON.stringify(students)
+    );
+}
+
+function openTab(evt, tabName){
+
+    let tabcontent = document.getElementsByClassName("tabcontent");
+
+    for(let i=0;i<tabcontent.length;i++){
+        tabcontent[i].style.display = "none";
+    }
+
+    document.getElementById(tabName).style.display = "block";
+}
+
+document.getElementById("load").style.display = "block";
+
+function renderTable(){
+
+    let html = `
+    <tr>
+        <th>Группа</th>
+        <th>ФИО</th>
+        <th>Предмет</th>
+        <th>Оценка</th>
+    </tr>
+    `;
+
+    students.forEach((s,index)=>{
+
+        html += `
+        <tr onclick="selectRow(${index})">
+            <td>${s.class}</td>
+            <td>${s.fio}</td>
+            <td>${s.subject}</td>
+            <td>${s.grade}</td>
+        </tr>
+        `;
+    });
+
+    document.getElementById("editTable").innerHTML = html;
+    document.getElementById("loadTable").innerHTML = html;
+
+    renderStats();
+    renderChart();
+}
+
+function addStudent(){
+
+    let student = {
+        class:document.getElementById("class").value,
+        fio:document.getElementById("fio").value,
+        subject:document.getElementById("subject").value,
+        grade:Number(document.getElementById("grade").value)
+    };
+
+    students.push(student);
+
+    saveToLocalStorage();
+
+    renderTable();
+}
+
+function selectRow(index){
+
+    selectedIndex = index;
+}
+
+function deleteStudent(){
+
+    if(selectedIndex >=0){
+
+        students.splice(selectedIndex,1);
+
+        saveToLocalStorage();
+
+        renderTable();
+    }
+}
+
+function saveCSV(){
+
+    let csv = "Class,FIO,Subject,Grade\n";
+
+    students.forEach(s=>{
+
+        csv += `${s.class},${s.fio},${s.subject},${s.grade}\n`;
+    });
+
+    let blob = new Blob([csv], {type:"text/csv"});
+
+    let a = document.createElement("a");
+
+    a.href = URL.createObjectURL(blob);
+
+    a.download = "journal.csv";
+
+    a.click();
+}
+
+document.getElementById("fileInput").addEventListener("change", function(e){
+
+    let file = e.target.files[0];
+
+    let reader = new FileReader();
+
+    reader.onload = function(event){
+
+        let lines = event.target.result.split("\n");
+
+        students = [];
+
+        for(let i=1;i<lines.length;i++){
+
+            let row = lines[i].split(",");
+
+            if(row.length == 4){
+
+                students.push({
+                    class:row[0],
+                    fio:row[1],
+                    subject:row[2],
+                    grade:Number(row[3])
+                });
+            }
+        }
+
+	saveToLocalStorage();
+
+        renderTable();
+    };
+
+    reader.readAsText(file);
+});
+
+function renderStats(){
+
+    let subjects = {};
+
+    students.forEach(s=>{
+
+        if(!subjects[s.subject]){
+            subjects[s.subject] = [];
+        }
+
+        subjects[s.subject].push(s.grade);
+    });
+
+    let html = `
+    <tr>
+        <th>Предмет</th>
+        <th>Средняя оценка</th>
+        <th>Количество</th>
+    </tr>
+    `;
+
+    for(let sub in subjects){
+
+        let grades = subjects[sub];
+
+        let avg = grades.reduce((a,b)=>a+b,0)/grades.length;
+
+        html += `
+        <tr>
+            <td>${sub}</td>
+            <td>${avg.toFixed(2)}</td>
+            <td>${grades.length}</td>
+        </tr>
+        `;
+    }
+
+    document.getElementById("statsTable").innerHTML = html;
+}
+
+let chart;
+
+function renderChart(){
+
+    let counts = {
+        2:0,
+        3:0,
+        4:0,
+        5:0
+    };
+
+    students.forEach(s=>{
+        counts[s.grade]++;
+    });
+
+    let ctx = document.getElementById("chart1").getContext("2d");
+
+    if(chart){
+        chart.destroy();
+    }
+
+    // Градиент
+    let gradient = ctx.createLinearGradient(0,0,0,400);
+
+    gradient.addColorStop(0,"#4facfe");
+    gradient.addColorStop(1,"#00f2fe");
+
+    chart = new Chart(ctx, {
+
+        type: "bar",
+
+        data: {
+
+            labels: [
+                "Оценка 2",
+                "Оценка 3",
+                "Оценка 4",
+                "Оценка 5"
+            ],
+
+            datasets: [{
+
+                label: "Количество оценок",
+
+                data: [
+                    counts[2],
+                    counts[3],
+                    counts[4],
+                    counts[5]
+                ],
+
+                backgroundColor: gradient,
+
+                borderRadius: 15,
+
+                borderWidth: 0,
+
+                hoverBackgroundColor: "#007bff"
+            }]
+        },
+
+        options: {
+
+            responsive: true,
+
+            plugins: {
+
+                legend: {
+
+                    labels: {
+                        color: "#999",
+                        font: {
+                            size: 16
+                        }
+                    }
+                },
+
+                title: {
+
+                    display: true,
+
+                    text: "Статистика оценок",
+
+                    color: "#999",
+
+                    font: {
+                        size: 24
+                    }
+                }
+            },
+
+            scales: {
+
+                y: {
+
+                    beginAtZero: true,
+
+                    ticks: {
+                        color: "#444",
+                        font: {
+                            size: 14
+                        }
+                    },
+
+                    grid: {
+                        color: "rgba(0,0,0,0.05)"
+                    }
+                },
+
+                x: {
+
+                    ticks: {
+                        color: "#444",
+                        font: {
+                            size: 14
+                        }
+                    },
+
+                    grid: {
+                        display: false
+                    }
+                }
+            },
+
+            animation: {
+
+                duration: 1500,
+
+                easing: "easeOutBounce"
+            }
+        }
+    });
+}
+renderTable();
+
+</script>
+
+</body>
+</html>
